@@ -5,9 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Oefening 3 · Marges & stuurdata lezen — MBO College Hilversum</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23E4002B'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-size='16' font-weight='700' fill='white'%3ES%3C/text%3E%3C/svg%3E">
-  
-  
-  
   <style>
 /* ==========================================================================
    MBO College Hilversum — KD 23323 Retail Management (25807 Retailmanager N4)
@@ -784,6 +781,59 @@ body.is-embedded .app-shell { padding: 10px 14px 16px; }
   font-size: 13px;
 }
 
+/* Kassa-bedieningsbalk & terugdraaiknop (Oefening 3) */
+.kassa-controls {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.kassa-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 9px;
+}
+.btn-undo {
+  background: #FFFBEB;
+  border-color: #D97706;
+  color: #92400E;
+  font-weight: 700;
+}
+.btn-undo:hover:not(:disabled) {
+  background: #FEF3C7;
+  border-color: #B45309;
+}
+.btn-undo:disabled {
+  opacity: 0.45;
+  background: #F8FAFC;
+  border-color: var(--border);
+  color: var(--ink-muted);
+}
+.order-pick-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.order-pick-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #FFFFFF;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.order-pick-btn:hover { background: #F8FAFC; border-color: var(--ink); }
+.order-pick-btn.selected { border-color: #1D4ED8; background: #EFF6FF; }
+.order-pick-btn strong { font-size: 13px; color: var(--ink); }
+.order-pick-btn span { color: var(--ink-muted); font-size: 11.5px; }
+
 /* Feedback Boxes */
 .feedback-box {
   padding: 11px 13px;
@@ -1286,94 +1336,161 @@ window.RM = (function () {
 
 /* ==========================================================================
    Oefening 3 — Marges & stuurdata lezen (B1-K4-W2 p. 21–22; B1-K2-W4 p. 14)
-   v0.3-test: Geen verklappers vóór het rekenen (? tot berekend), realistische
-   afleiders, kladrekenblokje, actiebadges op SVG-kaarten & herstelbare margedaling
+   Ronde 3 (v0.4-test): Kassa-kortingsscenario met live gekoppelde bonregels,
+   getekend margediagram, vergelijking Bestelling A vs. B (waarom extra omzet
+   de marge soms schaadt) en direct terugdraaien van een verkeerde korting.
    ========================================================================== */
 window.Game3 = (function () {
   const VARIANTS = [
     {
       id: 'A',
       tag: 'Variant A · Kortingsdruk Teamkleding',
-      summary: 'Teamkleding draait veel stuks met een actie, maar de totale winkelwinst blijft achter.',
+      receiptNo: '#4821',
+      summary: 'Aan Kassa 1 draait Teamkleding veel stuks met korting, maar de totale winkelwinst blijft achter.',
       focusId: 'team',
       targetGroupMargin: 38.0,
       targetTotalMargin: 44.0,
       targetTotalProfit: 2900,
       controlMode: 'discount',
-      controlLabel: 'Korting Teamkleding (%)',
+      controlLabel: 'Kassakorting Teamkleding (%)',
       controlValues: [0, 5, 10, 15, 20, 25, 30],
       initControl: 25,
+      badTestControl: 30,
       correctDiag: 'diag_discount',
       diagnoses: [
-        { id: 'diag_discount', text: 'De hoge actiekorting op Teamkleding drukt de brutomarge per stuk zo sterk dat de hoge afzet te weinig brutowinst oplevert.' },
+        { id: 'diag_discount', text: 'De hoge actiekorting op Teamkleding drukt de brutomarge per stuk zo sterk dat extra omzet te weinig brutowinst oplevert.' },
         { id: 'diag_acc', text: 'De brutomarge op Fitnessaccessoires ligt te laag om de vaste winkelmarge op peil te houden.' },
         { id: 'diag_shoes', text: 'De basisverkoopprijs van Teamkleding staat te hoog, waardoor het verkoopvolume te laag uitvalt.' }
       ],
       groups: [
-        { id: 'shoes', name: 'Hardloopschoenen', icon: 'shoes', basePrice: 90, cost: 50, initDiscount: 0, baseUnits: 30 },
-        { id: 'team', name: 'Teamkleding', icon: 'team', basePrice: 60, cost: 33, initDiscount: 25, baseUnits: 50 },
-        { id: 'acc', name: 'Fitnessaccessoires', icon: 'acc', basePrice: 25, cost: 10, initDiscount: 0, baseUnits: 40 },
-        { id: 'bidons', name: 'Sportvoeding & bidons', icon: 'acc', basePrice: 15, cost: 7.5, initDiscount: 10, baseUnits: 40 }
+        { id: 'shoes', name: 'Hardloopschoenen', short: 'Schoenen', icon: 'shoes', basePrice: 90, cost: 50, initDiscount: 0, baseUnits: 30 },
+        { id: 'team', name: 'Teamkleding', short: 'Teamkleding', icon: 'team', basePrice: 60, cost: 33, initDiscount: 25, baseUnits: 50 },
+        { id: 'acc', name: 'Fitnessaccessoires', short: 'Accessoires', icon: 'acc', basePrice: 25, cost: 10, initDiscount: 0, baseUnits: 40 },
+        { id: 'bidons', name: 'Sportvoeding & bidons', short: 'Voeding', icon: 'acc', basePrice: 15, cost: 7.5, initDiscount: 10, baseUnits: 40 }
       ],
       focusUnitsMap: { 0: 34, 5: 38, 10: 42, 15: 46, 20: 48, 25: 50, 30: 54 },
-      bundleOpt: { id: 'acc', label: 'Kassabundel Fitnessaccessoires (+10 st bij 5% bundelkorting)', addUnits: 10, newDiscount: 5 },
-      focusShelfOpt: { id: 'shoes', label: 'Actie-presentatie Hardloopschoenen (+4 paar zonder korting)', addUnits: 4 }
+      bundleOpt: { id: 'acc', label: 'Kassabundel Fitnessaccessoires (+10 st bij 5% korting)', addUnits: 10, newDiscount: 5 },
+      focusShelfOpt: { id: 'shoes', label: 'Actie-presentatie Hardloopschoenen (+4 paar, 0% korting)', addUnits: 4 },
+      orders: {
+        a: {
+          code: 'A',
+          title: 'Bestelling A · 30% korting',
+          subtitle: '10× Team €42 (ink. €33)',
+          lines: [{ label: '10× Teamkleding (−30%)', rev: 420, cost: 330 }],
+          rev: 420, cost: 330, profit: 90, margin: 21.4
+        },
+        b: {
+          code: 'B',
+          title: 'Bestelling B · 10% + Bundel',
+          subtitle: '6× Team €54 + 2× Acc. €25',
+          lines: [
+            { label: '6× Teamkleding (−10%)', rev: 324, cost: 198 },
+            { label: '2× Fitnessaccessoires', rev: 50, cost: 20 }
+          ],
+          rev: 374, cost: 218, profit: 156, margin: 41.7
+        },
+        better: 'b',
+        lesson: 'Bestelling A geeft €46 meer omzet (€420 vs €374), maar €66 minder brutowinst (€90 vs €156) door 30% korting.'
+      }
     },
     {
       id: 'B',
-      tag: 'Variant B · Inkoopprijsstijging Hardloopschoenen',
-      summary: 'De inkoopprijs van Hardloopschoenen steeg van €50 naar €62 (excl. btw), maar de verkoopprijs bleef gelijk.',
+      tag: 'Variant B · Inkoopstijging Hardloopschoenen',
+      receiptNo: '#4894',
+      summary: 'De inkoopprijs van Hardloopschoenen steeg naar €62 (excl. btw), terwijl de kassaprijs op €85 bleef staan.',
       focusId: 'shoes',
       targetGroupMargin: 35.0,
       targetTotalMargin: 44.0,
       targetTotalProfit: 2700,
       controlMode: 'price',
-      controlLabel: 'Verkoopprijs Hardloopschoenen (excl. btw)',
+      controlLabel: 'Kassaprijs Hardloopschoenen (excl. btw)',
       controlValues: [80, 85, 92, 98, 102],
       initControl: 85,
+      badTestControl: 80,
       correctDiag: 'diag_cost',
       diagnoses: [
-        { id: 'diag_cost', text: 'Door de gestegen inkoopprijs zonder verkoopprijsaanpassing is de brutomarge op Hardloopschoenen te ver gedaald.' },
-        { id: 'diag_bidon', text: 'Sportvoeding & bidons heeft een te lage omloopsnelheid en veroorzaakt het volledige margedalingseffect.' },
-        { id: 'diag_cutprice', text: 'Een lagere verkoopprijs op Hardloopschoenen verhoogt de brutomarge per paar automatisch door schaalvoordeel.' }
+        { id: 'diag_cost', text: 'Door de gestegen inkoopprijs zonder prijsaanpassing is de brutomarge op Hardloopschoenen te ver gedaald.' },
+        { id: 'diag_bidon', text: 'Sportvoeding & bidons heeft een te lage omloopsnelheid en veroorzaakt het volledige margeverlies.' },
+        { id: 'diag_cutprice', text: 'Een lagere verkoopprijs op Hardloopschoenen verhoogt de brutomarge per paar door hogere omzet.' }
       ],
       groups: [
-        { id: 'shoes', name: 'Hardloopschoenen', icon: 'shoes', basePrice: 85, cost: 62, initDiscount: 0, baseUnits: 32 },
-        { id: 'team', name: 'Teamkleding', icon: 'team', basePrice: 55, cost: 30, initDiscount: 0, baseUnits: 30 },
-        { id: 'acc', name: 'Fitnessaccessoires', icon: 'acc', basePrice: 24, cost: 9, initDiscount: 0, baseUnits: 45 },
-        { id: 'bidons', name: 'Sportvoeding & bidons', icon: 'acc', basePrice: 16, cost: 8, initDiscount: 0, baseUnits: 35 }
+        { id: 'shoes', name: 'Hardloopschoenen', short: 'Schoenen', icon: 'shoes', basePrice: 85, cost: 62, initDiscount: 0, baseUnits: 32 },
+        { id: 'team', name: 'Teamkleding', short: 'Teamkleding', icon: 'team', basePrice: 55, cost: 30, initDiscount: 0, baseUnits: 30 },
+        { id: 'acc', name: 'Fitnessaccessoires', short: 'Accessoires', icon: 'acc', basePrice: 24, cost: 9, initDiscount: 0, baseUnits: 45 },
+        { id: 'bidons', name: 'Sportvoeding & bidons', short: 'Voeding', icon: 'acc', basePrice: 16, cost: 8, initDiscount: 0, baseUnits: 35 }
       ],
       focusUnitsMap: { 80: 35, 85: 32, 92: 30, 98: 28, 102: 26 },
-      bundleOpt: { id: 'acc', label: 'Kassabundel Fitnessaccessoires (+10 st bij 5% bundelkorting)', addUnits: 10, newDiscount: 5 },
-      focusShelfOpt: { id: 'team', label: 'Presentatie-tafel Teamkleding (+4 st zonder korting)', addUnits: 4 }
+      bundleOpt: { id: 'acc', label: 'Kassabundel Fitnessaccessoires (+10 st bij 5% korting)', addUnits: 10, newDiscount: 5 },
+      focusShelfOpt: { id: 'team', label: 'Presentatie-tafel Teamkleding (+4 st, 0% korting)', addUnits: 4 },
+      orders: {
+        a: {
+          code: 'A',
+          title: 'Bestelling A · Prijs €98',
+          subtitle: '4 paar Schoenen (ink. €62)',
+          lines: [{ label: '4× Hardloopschoenen (€98)', rev: 392, cost: 248 }],
+          rev: 392, cost: 248, profit: 144, margin: 36.7
+        },
+        b: {
+          code: 'B',
+          title: 'Bestelling B · Stunt €80',
+          subtitle: '5 paar Schoenen (ink. €62)',
+          lines: [{ label: '5× Hardloopschoenen (€80)', rev: 400, cost: 310 }],
+          rev: 400, cost: 310, profit: 90, margin: 22.5
+        },
+        better: 'a',
+        lesson: 'Bestelling B draait €8 meer omzet (€400 vs €392), maar €54 minder brutowinst (€90 vs €144) door te lage stuksmarge.'
+      }
     },
     {
       id: 'C',
       tag: 'Variant C · Laagmarge-sporthorloges',
-      summary: 'Sporthorloges draaien een flink omzetaandeel met een actie, maar de brutowinst van de winkel zakt weg.',
+      receiptNo: '#4937',
+      summary: 'Sporthorloges zorgen voor hoge kassabedragen met actiekorting, maar drukken de brutowinst van de winkel.',
       focusId: 'watch',
       targetGroupMargin: 25.0,
-      targetTotalMargin: 43.0,
+      targetTotalMargin: 42.4,
       targetTotalProfit: 2850,
       controlMode: 'discount',
-      controlLabel: 'Korting Sporthorloges (%)',
+      controlLabel: 'Kassakorting Sporthorloges (%)',
       controlValues: [0, 5, 10, 15],
       initControl: 10,
+      badTestControl: 15,
       correctDiag: 'diag_watch',
       diagnoses: [
-        { id: 'diag_watch', text: 'De actiekorting op een artikelgroep met hoge inkoopwaarde laat te weinig brutomarge per horloge over, wat het winkeltotaal drukt.' },
+        { id: 'diag_watch', text: 'De actiekorting op een artikelgroep met hoge inkoopwaarde laat te weinig brutomarge per horloge over.' },
         { id: 'diag_acc2', text: 'Fitnessaccessoires hebben de laagste marge van de vier groepen en trekken het gemiddelde omlaag.' },
         { id: 'diag_morecut', text: 'De verkoopprijs van Teamkleding ligt onder de inkoopprijs en veroorzaakt het margelek.' }
       ],
       groups: [
-        { id: 'watch', name: 'Sporthorloges', icon: 'watch', basePrice: 120, cost: 90, initDiscount: 10, baseUnits: 20 },
-        { id: 'shoes', name: 'Hardloopschoenen', icon: 'shoes', basePrice: 90, cost: 48, initDiscount: 0, baseUnits: 25 },
-        { id: 'team', name: 'Teamkleding', icon: 'team', basePrice: 50, cost: 26, initDiscount: 0, baseUnits: 30 },
-        { id: 'acc', name: 'Fitnessaccessoires', icon: 'acc', basePrice: 22, cost: 8, initDiscount: 0, baseUnits: 35 }
+        { id: 'watch', name: 'Sporthorloges', short: 'Horloges', icon: 'watch', basePrice: 120, cost: 90, initDiscount: 10, baseUnits: 20 },
+        { id: 'shoes', name: 'Hardloopschoenen', short: 'Schoenen', icon: 'shoes', basePrice: 90, cost: 48, initDiscount: 0, baseUnits: 25 },
+        { id: 'team', name: 'Teamkleding', short: 'Teamkleding', icon: 'team', basePrice: 50, cost: 26, initDiscount: 0, baseUnits: 30 },
+        { id: 'acc', name: 'Fitnessaccessoires', short: 'Accessoires', icon: 'acc', basePrice: 22, cost: 8, initDiscount: 0, baseUnits: 35 }
       ],
       focusUnitsMap: { 0: 17, 5: 19, 10: 20, 15: 22 },
-      bundleOpt: { id: 'acc', label: 'Horlogebundel met hoogmarge-accessoires (+12 st bij 5% bundelkorting)', addUnits: 12, newDiscount: 5 },
-      focusShelfOpt: { id: 'shoes', label: 'Adviesfocus Hardloopschoenen (+4 paar zonder korting)', addUnits: 4 }
+      bundleOpt: { id: 'acc', label: 'Horlogebundel met accessoires (+12 st bij 5% korting)', addUnits: 12, newDiscount: 5 },
+      focusShelfOpt: { id: 'shoes', label: 'Adviesfocus Hardloopschoenen (+4 paar, 0% korting)', addUnits: 4 },
+      orders: {
+        a: {
+          code: 'A',
+          title: 'Bestelling A · 15% korting',
+          subtitle: '4× Horloge €102 (ink. €90)',
+          lines: [{ label: '4× Sporthorloge (−15%)', rev: 408, cost: 360 }],
+          rev: 408, cost: 360, profit: 48, margin: 11.8
+        },
+        b: {
+          code: 'B',
+          title: 'Bestelling B · 0% + Bundel',
+          subtitle: '3× Horloge €120 + 2× Acc.',
+          lines: [
+            { label: '3× Sporthorloge (0%)', rev: 360, cost: 270 },
+            { label: '2× Fitnessaccessoires', rev: 44, cost: 16 }
+          ],
+          rev: 404, cost: 286, profit: 118, margin: 29.2
+        },
+        better: 'b',
+        lesson: 'Bestelling A geeft €4 meer omzet (€408 vs €404), maar €70 minder brutowinst (€48 vs €118) door 15% korting.'
+      }
     }
   ];
 
@@ -1405,8 +1522,9 @@ window.Game3 = (function () {
       const profit = revenue - costTotal;
       const margin = revenue > 0 ? (profit / revenue) * 100 : 0;
       return {
-        id: g.id, name: g.name, icon: g.icon, price: price, cost: g.cost,
-        discount: disc, units: units, revenue: revenue, costTotal: costTotal, profit: profit, margin: margin
+        id: g.id, name: g.name, short: g.short, icon: g.icon, basePrice: g.basePrice,
+        price: price, cost: g.cost, discount: disc, units: units,
+        revenue: revenue, costTotal: costTotal, profit: profit, margin: margin
       };
     });
 
@@ -1428,14 +1546,22 @@ window.Game3 = (function () {
     } catch (e) { return 'Fout'; }
   }
 
+  function fmtControl(v, val) {
+    return v.controlMode === 'discount' ? (val + '%') : RM.euro(val, 0);
+  }
+
   function mount(root, opts) {
     opts = opts || {};
     let variantIdx = opts.variantIdx || 0;
     let profitInput = '';
     let marginInput = '';
     let calcUnlocked = false;
+    let orderChoice = '';
+    let inspectedOrder = 'a';
     let diagChoice = '';
     let controlVal = 0;
+    let controlHistory = [];
+    let lastRollbackNote = '';
     let useBundle = false;
     let useShelf = false;
     let errors = 0;
@@ -1446,7 +1572,7 @@ window.Game3 = (function () {
     let calcExpr = '';
     let showHint = false;
     let feedback = null;
-    let lastMsg = 'Bereken eerst rechts de startsituatie (brutowinst € en brutomarge % excl. btw) om het volledige margeoverzicht op de POS-console vrij te schakelen.';
+    let lastMsg = '';
     let completed = false;
     let shuffledDiags = [];
 
@@ -1456,8 +1582,12 @@ window.Game3 = (function () {
       profitInput = '';
       marginInput = '';
       calcUnlocked = false;
+      orderChoice = '';
+      inspectedOrder = 'a';
       diagChoice = '';
       controlVal = v.initControl;
+      controlHistory = [];
+      lastRollbackNote = '';
       useBundle = false;
       useShelf = false;
       errors = 0;
@@ -1466,69 +1596,193 @@ window.Game3 = (function () {
       feedback = null;
       completed = false;
       calcExpr = '';
-      lastMsg = 'Nieuwe dataset (' + v.tag + '). Bereken eerst zelf brutowinst (€) en brutomarge (%) van de gemarkeerde groep; proefschuiven telt niet als fout.';
+      lastMsg = 'Kassa ' + v.receiptNo + ' geladen (' + v.tag + '). Reken rechts de startsituatie na, vergelijk Bestelling A vs. B en test korting aan de kassa.';
       shuffledDiags = RM.seededShuffle(v.diagnoses, variantIdx * 31 + 7);
       render();
     }
 
-    function buildSvg(v, baseSt, liveSt) {
-      const maxRev = Math.max.apply(null, liveSt.rows.map(function (r) { return r.revenue; }).concat([3200]));
-      let out = '<svg viewBox="0 0 600 296" role="img" aria-label="Prijskaartbord en omzetopbouw per artikelgroep excl. btw">';
-      out += '<rect x="0" y="0" width="600" height="296" fill="#E2E8F0"/>';
-      out += '<rect x="8" y="8" width="584" height="280" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>';
+    function buildPosSvg(v, baseSt, liveSt) {
+      const marginDipped = liveSt.totProfit < baseSt.totProfit - 0.5;
+      const maxRev = Math.max.apply(null, liveSt.rows.map(function (r) { return r.revenue; }).concat([3000]));
+      const curIdx = v.controlValues.indexOf(controlVal);
+      const canDown = curIdx > 0;
+      const canUp = curIdx < v.controlValues.length - 1;
+      const canUndo = controlHistory.length > 0 || controlVal !== v.initControl;
+      const focusIdx = liveSt.rows.findIndex(function (r) { return r.id === v.focusId; });
+      const focusReceiptY = 92 + focusIdx * 36;
+      const focusBarX = 326 + focusIdx * 72 + 26;
 
-      out += '<text x="22" y="30" font-size="12.5" font-weight="700" fill="#36404D">Winkel-prijskaarten &amp; omzetopbouw (excl. btw)</text>';
-      out += '<rect x="406" y="18" width="12" height="12" rx="2" fill="#94A3B8"/><text x="422" y="28" font-size="10.5" fill="#475569">Inkoop</text>';
-      out += '<rect x="472" y="18" width="12" height="12" rx="2" fill="#0F766E"/><text x="488" y="28" font-size="10.5" fill="#475569">Brutowinst</text>';
+      let out = '<svg viewBox="0 0 640 344" role="img" aria-label="SportVeld kassa met live kassabon, getekend margediagram en bestellingsvergelijking excl. btw">';
+      out += '<rect x="0" y="0" width="640" height="344" fill="#E2E8F0"/>';
+      out += '<rect x="6" y="6" width="628" height="332" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.8"/>';
 
+      // ================================================================
+      // LINKERHELFT: GEÏLLUSTREERDE KASSA + LIVE BONREGELS (x=14..294)
+      // ================================================================
+      out += '<rect x="14" y="14" width="280" height="316" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>';
+      // POS-kopbalk + groene status-LED
+      out += '<circle cx="28" cy="28" r="4.5" fill="' + (marginDipped ? '#F59E0B' : '#22C55E') + '"/>';
+      out += '<text x="38" y="32" font-size="10" font-weight="700" fill="#F8FAFC">KASSA #1 · POS-BON ' + RM.esc(v.receiptNo) + '</text>';
+      out += '<text x="284" y="32" text-anchor="end" font-size="9" font-weight="600" fill="#94A3B8">EXCL. BTW</text>';
+
+      // Kassabon papier (#FFFDF7) met scheurrand
+      out += '<rect x="24" y="42" width="260" height="222" rx="5" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="1.2"/>';
+      out += '<text x="34" y="57" font-size="9.5" font-weight="700" fill="#334155">SPORTVELD HILVERSUM · WEEKOVERZICHT BON</text>';
+      out += '<line x1="32" y1="63" x2="276" y2="63" stroke="#CBD5E1" stroke-dasharray="3 2"/>';
+      out += '<text x="34" y="74" font-size="8.5" font-weight="700" fill="#64748B">ARTIKEL &amp; STUKS</text>';
+      out += '<text x="198" y="74" text-anchor="end" font-size="8.5" font-weight="700" fill="#64748B">OMZET</text>';
+      out += '<text x="274" y="74" text-anchor="end" font-size="8.5" font-weight="700" fill="#64748B">WINST</text>';
+
+      // Bonregels rechtstreeks gekoppeld aan wijziging
       liveSt.rows.forEach(function (r, idx) {
-        const cx = 22 + idx * 141;
+        const ry = 80 + idx * 36;
         const isF = r.id === v.focusId;
-        const hideFocus = isF && !calcUnlocked;
+        const hideF = isF && !calcUnlocked;
         const hasBundle = useBundle && r.id === v.bundleOpt.id;
         const hasShelf = useShelf && r.id === v.focusShelfOpt.id;
-        const lowM = isF && calcUnlocked && r.margin < v.targetGroupMargin - 0.05;
-        const cardStroke = isF ? (lowM ? '#D97706' : '#1D4ED8') : ((hasBundle || hasShelf) ? '#0F766E' : '#CBD5E1');
-        out += '<rect x="' + cx + '" y="40" width="131" height="72" rx="8" fill="' + (isF ? '#F8FAFC' : '#FFFFFF') + '" stroke="' + cardStroke + '" stroke-width="' + (isF || hasBundle || hasShelf ? '2' : '1.4') + '"/>';
-        out += RM.svgProductIcon(r.icon, cx + 6, 48, 0.92);
-        const shortLbl = r.name.length > 13 ? r.name.slice(0, 12) + '…' : r.name;
-        out += '<text x="' + (cx + 46) + '" y="56" font-size="9.5" font-weight="700" fill="#36404D">' + RM.esc(shortLbl) + '</text>';
-        out += '<text x="' + (cx + 46) + '" y="72" font-size="11.5" font-weight="700" fill="#0F172A">' + RM.euro(r.price, 2) + '</text>';
-        out += '<text x="' + (cx + 46) + '" y="86" font-size="9.2" fill="#64748B">Inkoop ' + RM.euro(r.cost, 2) + '</text>';
-        const bottomTxt = hideFocus ? (r.units + ' st · ?% (reken uit)') : (r.units + ' st · ' + RM.pct(r.margin, 1) + (r.discount > 0 ? ' (−' + r.discount + '%)' : ''));
-        out += '<text x="' + (cx + 8) + '" y="104" font-size="9.2" font-weight="700" fill="' + (hideFocus ? '#1D4ED8' : (lowM ? '#92400E' : '#14532D')) + '">' + bottomTxt + '</text>';
-        if (hasBundle) {
-          out += '<rect x="' + (cx + 76) + '" y="33" width="52" height="14" rx="7" fill="#0F766E"/><text x="' + (cx + 102) + '" y="43" text-anchor="middle" font-size="8" font-weight="700" fill="#FFFFFF">BUNDEL</text>';
-        } else if (hasShelf) {
-          out += '<rect x="' + (cx + 76) + '" y="33" width="52" height="14" rx="7" fill="#1D4ED8"/><text x="' + (cx + 102) + '" y="43" text-anchor="middle" font-size="8" font-weight="700" fill="#FFFFFF">ACTIE</text>';
+        const rowBg = isF ? (marginDipped ? '#FEF3C7' : '#EFF6FF') : ((hasBundle || hasShelf) ? '#ECFDF3' : 'transparent');
+        const rowStroke = isF ? (marginDipped ? '#D97706' : '#1D4ED8') : ((hasBundle || hasShelf) ? '#15803D' : 'none');
+
+        if (rowBg !== 'transparent') {
+          out += '<rect x="29" y="' + (ry - 2) + '" width="250" height="32" rx="4" fill="' + rowBg + '" stroke="' + rowStroke + '" stroke-width="1.2"/>';
+        }
+        out += RM.svgProductIcon(r.icon, 32, ry + 1, 0.65);
+        out += '<text x="58" y="' + (ry + 11) + '" font-size="9.5" font-weight="700" fill="#0F172A">' + RM.esc(r.short) + (isF ? ' ★' : '') + '</text>';
+
+        // Subregel met prijs, korting of actie-badge
+        let subLine = r.units + '× ' + RM.euro(r.price, 2);
+        if (r.discount > 0) subLine += ' (−' + r.discount + '%)';
+        else if (isF && v.controlMode === 'price' && r.price !== v.initControl) subLine += ' (was €' + v.initControl + ')';
+        if (hasBundle) subLine += ' · BUNDEL';
+        else if (hasShelf) subLine += ' · ACTIE';
+        out += '<text x="58" y="' + (ry + 24) + '" font-size="8.4" fill="' + (isF && marginDipped ? '#B45309' : '#475569') + '">' + RM.esc(subLine) + '</text>';
+
+        // Bedragen op bonregel
+        out += '<text x="198" y="' + (ry + 15) + '" text-anchor="end" font-size="9.8" font-weight="700" fill="#0F172A">' + RM.euro(r.revenue, 0) + '</text>';
+        out += '<text x="274" y="' + (ry + 15) + '" text-anchor="end" font-size="9.8" font-weight="700" fill="' + (hideF ? '#1D4ED8' : (isF && marginDipped ? '#B45309' : '#0F766E')) + '">' + (hideF ? '?' : RM.euro(r.profit, 0)) + '</text>';
+        if (isF && marginDipped) {
+          out += '<text x="274" y="' + (ry + 26) + '" text-anchor="end" font-size="7.8" font-weight="700" fill="#B45309">△ Marge zakt</text>';
+        } else if (isF && !hideF) {
+          out += '<text x="274" y="' + (ry + 26) + '" text-anchor="end" font-size="7.8" font-weight="600" fill="#1D4ED8">' + RM.pct(r.margin, 1) + '</text>';
         }
       });
 
-      const chartBottom = 246;
-      const chartHeight = 104;
-      liveSt.rows.forEach(function (r, idx) {
-        const bx = 42 + idx * 141;
-        const bw = 90;
-        const revH = Math.max(8, (r.revenue / maxRev) * chartHeight);
-        const costH = Math.max(4, (r.costTotal / maxRev) * chartHeight);
-        const profH = Math.max(2, revH - costH);
-        const isFocus = r.id === v.focusId;
-        const hideFocus = isFocus && !calcUnlocked;
-        const lowMargin = isFocus && calcUnlocked && r.margin < v.targetGroupMargin - 0.05;
-        const profColor = hideFocus ? '#64748B' : (lowMargin ? '#D97706' : '#0F766E');
+      // Bon-totaal onderaan papier
+      out += '<line x1="32" y1="226" x2="276" y2="226" stroke="#334155" stroke-width="1.2" stroke-dasharray="3 2"/>';
+      const diffP = liveSt.totProfit - baseSt.totProfit;
+      const diffR = liveSt.totRev - baseSt.totRev;
+      out += '<text x="34" y="241" font-size="9.5" font-weight="700" fill="#0F172A">TOTAAL BON (excl. btw)</text>';
+      out += '<text x="198" y="241" text-anchor="end" font-size="10.2" font-weight="700" fill="#0F172A">' + RM.euro(liveSt.totRev, 0) + '</text>';
+      out += '<text x="274" y="241" text-anchor="end" font-size="10.2" font-weight="700" fill="' + (marginDipped ? '#B45309' : '#0F766E') + '">' + RM.euro(liveSt.totProfit, 0) + '</text>';
+      let bonFooter = 'Inkoop ' + RM.euro(liveSt.totCost, 0) + ' · Marge ' + RM.pct(liveSt.totMargin, 1);
+      if (diffP !== 0) bonFooter = 'Effect: Omzet ' + (diffR >= 0 ? '+' : '') + RM.euro(diffR, 0) + ' | Winst ' + (diffP >= 0 ? '+' : '') + RM.euro(diffP, 0);
+      out += '<text x="34" y="256" font-size="8.6" font-weight="700" fill="' + (marginDipped ? '#B45309' : (diffP > 0 ? '#15803D' : '#475569')) + '">' + RM.esc(bonFooter) + '</text>';
 
+      // Directe POS-sneltoetsen onderaan de kassa (klikbaar + toetsenbord!)
+      out += '<g class="svg-hit" data-pos-step="-1" tabindex="0" role="button" aria-label="Verlaag ' + RM.esc(v.controlLabel) + ' op kassa">';
+      out += '<rect x="24" y="274" width="76" height="44" rx="6" fill="' + (canDown ? '#334155' : '#1E293B') + '" stroke="' + (canDown ? '#64748B' : '#334155') + '" stroke-width="1.4"/>';
+      out += '<text x="62" y="294" text-anchor="middle" font-size="11" font-weight="700" fill="' + (canDown ? '#FFFFFF' : '#64748B') + '">' + (v.controlMode === 'discount' ? '− Korting' : '− Prijs') + '</text>';
+      out += '<text x="62" y="309" text-anchor="middle" font-size="9" fill="#CBD5E1">' + (canDown ? ('naar ' + fmtControl(v, v.controlValues[curIdx - 1])) : 'min') + '</text>';
+      out += '</g>';
+
+      out += '<g class="svg-hit" data-pos-step="1" tabindex="0" role="button" aria-label="Verhoog ' + RM.esc(v.controlLabel) + ' op kassa">';
+      out += '<rect x="108" y="274" width="76" height="44" rx="6" fill="' + (canUp ? '#334155' : '#1E293B') + '" stroke="' + (canUp ? '#64748B' : '#334155') + '" stroke-width="1.4"/>';
+      out += '<text x="146" y="294" text-anchor="middle" font-size="11" font-weight="700" fill="' + (canUp ? '#FFFFFF' : '#64748B') + '">' + (v.controlMode === 'discount' ? '+ Korting' : '+ Prijs') + '</text>';
+      out += '<text x="146" y="309" text-anchor="middle" font-size="9" fill="#CBD5E1">' + (canUp ? ('naar ' + fmtControl(v, v.controlValues[curIdx + 1])) : 'max') + '</text>';
+      out += '</g>';
+
+      out += '<g class="svg-hit" data-pos-undo="1" tabindex="0" role="button" aria-label="Draai laatste kassawijziging terug">';
+      out += '<rect x="192" y="274" width="92" height="44" rx="6" fill="' + (marginDipped ? '#D97706' : (canUndo ? '#0F766E' : '#1E293B')) + '" stroke="' + (canUndo ? '#F8FAFC' : '#334155') + '" stroke-width="1.4"/>';
+      out += '<text x="238" y="294" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (canUndo ? '#FFFFFF' : '#64748B') + '">↶ Terugdraai</text>';
+      out += '<text x="238" y="309" text-anchor="middle" font-size="8.6" fill="' + (canUndo ? '#FEF3C7' : '#64748B') + '">' + (controlHistory.length > 0 ? ('naar ' + fmtControl(v, controlHistory[controlHistory.length - 1])) : (controlVal !== v.initControl ? ('start ' + fmtControl(v, v.initControl)) : 'startstand')) + '</text>';
+      out += '</g>';
+
+      // Directe verbindingslijn van actieve bonregel naar margediagram
+      out += '<path d="M 284 ' + focusReceiptY + ' C 296 ' + focusReceiptY + ', 296 108, 306 108" fill="none" stroke="' + (marginDipped ? '#D97706' : '#1D4ED8') + '" stroke-width="2.2" stroke-dasharray="4 2"/>';
+      out += '<circle cx="284" cy="' + focusReceiptY + '" r="3.5" fill="' + (marginDipped ? '#D97706' : '#1D4ED8') + '"/>';
+
+      // ================================================================
+      // RECHTERHELFT BOVEN: GETEKEND MARGEDIAGRAM (x=306..626, y=14..192)
+      // ================================================================
+      out += '<rect x="306" y="14" width="320" height="178" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>';
+      out += '<text x="318" y="32" font-size="11" font-weight="700" fill="#36404D">Getekend margediagram (live uit bon)</text>';
+      out += '<rect x="520" y="22" width="9" height="9" rx="2" fill="#94A3B8"/><text x="532" y="30" font-size="8.5" fill="#475569">Inkoop</text>';
+      out += '<rect x="568" y="22" width="9" height="9" rx="2" fill="#0F766E"/><text x="580" y="30" font-size="8.5" fill="#475569">Winst</text>';
+
+      // Basis-as & rasterlijnen
+      const chartTop = 50;
+      const chartBottom = 152;
+      const chartH = chartBottom - chartTop;
+      out += '<line x1="318" y1="' + chartBottom + '" x2="614" y2="' + chartBottom + '" stroke="#CBD5E1" stroke-width="1.2"/>';
+      out += '<line x1="318" y1="' + (chartTop + 34) + '" x2="614" y2="' + (chartTop + 34) + '" stroke="#F1F5F9" stroke-width="1"/>';
+      out += '<line x1="318" y1="' + (chartTop + 68) + '" x2="614" y2="' + (chartTop + 68) + '" stroke="#F1F5F9" stroke-width="1"/>';
+
+      liveSt.rows.forEach(function (r, idx) {
+        const bx = 326 + idx * 72;
+        const bw = 54;
+        const revH = Math.max(10, (r.revenue / maxRev) * chartH);
+        const costH = Math.max(4, (r.costTotal / maxRev) * chartH);
+        const profH = Math.max(3, revH - costH);
+        const isF = r.id === v.focusId;
+        const hideF = isF && !calcUnlocked;
+        const lowM = isF && calcUnlocked && r.margin < v.targetGroupMargin - 0.05;
+        const profCol = hideF ? '#64748B' : (lowM ? '#D97706' : '#0F766E');
+
+        if (isF) {
+          out += '<rect x="' + (bx - 4) + '" y="40" width="' + (bw + 8) + '" height="144" rx="6" fill="' + (marginDipped ? '#FFFBEB' : '#EFF6FF') + '" stroke="' + (marginDipped ? '#F59E0B' : '#93C5FD') + '" stroke-width="1.2"/>';
+        }
         out += '<rect x="' + bx + '" y="' + (chartBottom - costH) + '" width="' + bw + '" height="' + costH + '" fill="#94A3B8" rx="2"/>';
-        out += '<rect x="' + bx + '" y="' + (chartBottom - revH) + '" width="' + bw + '" height="' + profH + '" fill="' + profColor + '" rx="2"/>';
-        out += '<text x="' + (bx + bw / 2) + '" y="' + (chartBottom - revH - 5) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (hideFocus ? '#1D4ED8' : (lowMargin ? '#92400E' : '#14532D')) + '">' + (hideFocus ? 'Winst: ?' : ('Winst ' + RM.euro(r.profit, 0))) + '</text>';
-        out += '<text x="' + (bx + bw / 2) + '" y="' + (chartBottom + 15) + '" text-anchor="middle" font-size="10.2" font-weight="600" fill="#475569">Omzet ' + RM.euro(r.revenue, 0) + '</text>';
+        out += '<rect x="' + bx + '" y="' + (chartBottom - revH) + '" width="' + bw + '" height="' + profH + '" fill="' + profCol + '" rx="2"/>';
+
+        // Margepercentage-label boven balk
+        const topLbl = hideF ? '?%' : RM.pct(r.margin, 1);
+        out += '<text x="' + (bx + bw / 2) + '" y="' + (chartBottom - revH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + (hideF ? '#1D4ED8' : (lowM ? '#B45309' : '#14532D')) + '">' + topLbl + '</text>';
+        // Groepsnaam + omzet onder as
+        out += '<text x="' + (bx + bw / 2) + '" y="165" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">' + RM.esc(r.short) + '</text>';
+        out += '<text x="' + (bx + bw / 2) + '" y="177" text-anchor="middle" font-size="8.3" fill="#64748B">' + RM.euro(r.revenue, 0) + '</text>';
       });
 
-      const diffProfit = liveSt.totProfit - baseSt.totProfit;
-      const diffTxt = !calcUnlocked
-        ? 'Bereken eerst de startsituatie rechts om het winsteffect vrij te geven'
-        : (diffProfit === 0 ? 'Startsituatie (nog niet bijgestuurd)' : (diffProfit > 0 ? '+' + RM.euro(diffProfit, 0) + ' extra brutowinst t.o.v. start' : RM.euro(diffProfit, 0) + ' brutowinst (margedaling — herstelbaar)'));
-      out += '<line x1="20" y1="266" x2="580" y2="266" stroke="#E2E8F0"/>';
-      out += '<text x="22" y="281" font-size="11" font-weight="700" fill="' + (diffProfit < 0 && calcUnlocked ? '#B45309' : '#0F766E') + '">Effect: ' + RM.esc(diffTxt) + '</text>';
+      // Focus-indicator pijl bij veranderende balk
+      if (marginDipped) {
+        out += '<text x="' + focusBarX + '" y="49" text-anchor="middle" font-size="8" font-weight="700" fill="#B45309">↓ Winst daalt!</text>';
+      }
+
+      // ================================================================
+      // RECHTERHELFT ONDER: VERGELIJK BESTELLING A vs. B (x=306..626, y=200..330)
+      // ================================================================
+      const oa = v.orders.a;
+      const ob = v.orders.b;
+      const maxOrdRev = Math.max(oa.rev, ob.rev, 430);
+      out += '<rect x="306" y="200" width="320" height="130" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>';
+      out += '<text x="318" y="218" font-size="10.5" font-weight="700" fill="#36404D">Vergelijk 2 bestellingen · Meer omzet ≠ meer winst</text>';
+
+      [
+        { o: oa, x: 316, key: 'a', accent: '#0F766E' },
+        { o: ob, x: 472, key: 'b', accent: '#0F766E' }
+      ].forEach(function (card) {
+        const isSel = orderChoice === card.key;
+        const isInsp = inspectedOrder === card.key;
+        const revW = Math.round((card.o.rev / maxOrdRev) * 124);
+        const costW = Math.round((card.o.cost / maxOrdRev) * 124);
+        const profW = Math.max(6, revW - costW);
+
+        out += '<g class="svg-hit" data-svg-order="' + card.key + '" tabindex="0" role="button" aria-label="Selecteer ' + RM.esc(card.o.title) + '">';
+        out += '<rect x="' + card.x + '" y="226" width="144" height="94" rx="7" fill="' + (isSel ? '#EFF6FF' : '#F8FAFC') + '" stroke="' + (isSel ? '#1D4ED8' : (isInsp ? '#64748B' : '#CBD5E1')) + '" stroke-width="' + (isSel ? '2.2' : '1.4') + '"/>';
+        out += '<text x="' + (card.x + 8) + '" y="241" font-size="9.5" font-weight="700" fill="#0F172A">' + RM.esc(card.o.title) + '</text>';
+        out += '<text x="' + (card.x + 8) + '" y="253" font-size="7.8" fill="#475569">' + RM.esc(card.o.subtitle.length > 30 ? card.o.subtitle.slice(0, 29) + '…' : card.o.subtitle) + '</text>';
+
+        // Horizontale stapelbalk: Inkoop (grijs) + Brutowinst (neutraal teal, geen verklapkleur)
+        out += '<rect x="' + (card.x + 8) + '" y="261" width="124" height="14" rx="3" fill="#E2E8F0"/>';
+        out += '<rect x="' + (card.x + 8) + '" y="261" width="' + costW + '" height="14" rx="2" fill="#94A3B8"/>';
+        out += '<rect x="' + (card.x + 8 + costW) + '" y="261" width="' + profW + '" height="14" rx="2" fill="' + card.accent + '"/>';
+
+        out += '<text x="' + (card.x + 8) + '" y="289" font-size="8.8" font-weight="700" fill="#334155">Omzet: ' + RM.euro(card.o.rev, 0) + '</text>';
+        out += '<text x="' + (card.x + 134) + '" y="289" text-anchor="end" font-size="8.8" font-weight="700" fill="#0F766E">Winst: ' + RM.euro(card.o.profit, 0) + '</text>';
+        out += '<text x="' + (card.x + 8) + '" y="303" font-size="8.4" fill="#475569">Inkoop: ' + RM.euro(card.o.cost, 0) + ' · Marge: ' + RM.pct(card.o.margin, 1) + '</text>';
+        out += '<text x="' + (card.x + 8) + '" y="315" font-size="8" font-weight="700" fill="' + (isSel ? '#1D4ED8' : '#64748B') + '">' + (isSel ? '✓ Gekozen als sterkste' : 'Klik om te kiezen') + '</text>';
+        out += '</g>';
+      });
+
       out += '</svg>';
       return out;
     }
@@ -1543,12 +1797,13 @@ window.Game3 = (function () {
       const pIn = RM.parseNLNumber(profitInput);
       const mIn = RM.parseNLNumber(marginInput);
       const calcOk = !isNaN(pIn) && Math.abs(pIn - expectedProfit) <= 1.5 && !isNaN(mIn) && Math.abs(mIn - expectedMargin) <= 0.25;
+      const orderOk = orderChoice === v.orders.better;
       const diagOk = diagChoice === v.correctDiag;
       const gOk = liveSt.focusRow.margin >= v.targetGroupMargin - 0.05;
       const tOk = liveSt.totMargin >= v.targetTotalMargin - 0.05;
       const pOk = liveSt.totProfit >= v.targetTotalProfit - 0.5;
       const marginDipped = liveSt.totProfit < baseSt.totProfit - 0.5;
-      const checksDone = hasChecked ? ((calcOk ? 1 : 0) + (diagOk ? 1 : 0) + (gOk ? 1 : 0) + (tOk && pOk ? 1 : 0)) : 0;
+      const checksDone = hasChecked ? ((calcOk ? 1 : 0) + (orderOk ? 1 : 0) + (diagOk ? 1 : 0) + (gOk ? 1 : 0) + (tOk && pOk ? 1 : 0)) : 0;
 
       let html = '<div class="workspace-grid">';
       html += '<div class="workspace-main">';
@@ -1556,12 +1811,16 @@ window.Game3 = (function () {
       if (feedback) {
         html += '<div class="live-banner ' + (feedback.ok ? 'state-ok' : 'state-warn') + '" role="status"><div>' + feedback.html + '</div></div>';
       } else if (marginDipped) {
-        html += '<div class="live-banner state-warn" role="status"><div><strong>△ Margedaling zichtbaar (' + RM.euro(liveSt.totProfit - baseSt.totProfit, 0) + ' brutowinst):</strong> Je huidige instelling verlaagt de brutowinst verder t.o.v. de start. Dit is een commercieel gevolg (<strong>geen veiligheidsstop</strong>) — stel de schuifregelaar bij om te herstellen.</div></div>';
+        const revDelta = liveSt.totRev - baseSt.totRev;
+        const profDelta = liveSt.totProfit - baseSt.totProfit;
+        html += '<div class="live-banner state-warn" role="status"><div><strong>△ Margedaling op kassabon (' + RM.euro(profDelta, 0) + ' brutowinst' + (revDelta > 0 ? ', ondanks +' + RM.euro(revDelta, 0) + ' extra omzet' : '') + '):</strong> Commercieel gevolg (<strong>geen veiligheidsstop</strong>) — klik <em>↶ Terugdraaien</em> om de verkeerde korting direct te herstellen.</div></div>';
+      } else if (lastRollbackNote) {
+        html += '<div class="live-banner state-info" role="status"><div><strong>↶ Korting teruggedraaid:</strong> ' + RM.esc(lastRollbackNote) + '</div><span class="pill">' + RM.esc(v.tag) + '</span></div>';
       } else {
-        html += '<div class="live-banner state-info" role="status"><div><strong>POS-Werkplek actief:</strong> ' + RM.esc(lastMsg) + '</div><span class="pill">' + RM.esc(v.tag) + '</span></div>';
+        html += '<div class="live-banner state-info" role="status"><div><strong>POS-Kassa actief:</strong> ' + RM.esc(lastMsg) + '</div><span class="pill">' + RM.esc(v.tag) + '</span></div>';
       }
 
-      // POS-Margeconsole (focusgroep-marge pas zichtbaar na eigen berekening; neutrale kleur tot Controleren!)
+      // Donkere POS-Margeconsole met witte doelstrepen
       const gmBar = calcUnlocked ? Math.min(100, Math.max(4, Math.round((liveSt.focusRow.margin / 65) * 100))) : 0;
       const gmNotch = Math.round((v.targetGroupMargin / 65) * 100);
       const tmBar = Math.min(100, Math.max(4, Math.round((liveSt.totMargin / 65) * 100)));
@@ -1574,15 +1833,15 @@ window.Game3 = (function () {
 
       html += '<div class="console-box" aria-label="POS Margeconsole excl. btw">';
       html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">';
-      html += '<span class="console-kicker">POS-Margeconsole · SportVeld (excl. btw)</span>';
+      html += '<span class="console-kicker">POS-Margeconsole · Kassa ' + RM.esc(v.receiptNo) + ' (excl. btw)</span>';
       html += '<span style="font-size:12px;color:#CBD5E1;">Weekomzet: <strong>' + RM.euro(liveSt.totRev, 0) + '</strong> · Inkoop: ' + RM.euro(liveSt.totCost, 0) + '</span></div>';
 
-      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:10px;">';
-      html += '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Marge ' + RM.esc(liveSt.focusRow.name) + '</span><strong style="color:' + (calcUnlocked ? gCol : '#94A3B8') + '">' + (calcUnlocked ? RM.pct(liveSt.focusRow.margin, 1) : '? (reken eerst)') + '</strong></div>';
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:8px;">';
+      html += '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Marge ' + RM.esc(liveSt.focusRow.short) + '</span><strong style="color:' + (calcUnlocked ? gCol : '#94A3B8') + '">' + (calcUnlocked ? RM.pct(liveSt.focusRow.margin, 1) : '? (reken eerst)') + '</strong></div>';
       html += '<div class="console-meter-track"><div class="console-meter-fill" style="width:' + gmBar + '%;background:' + gCol + ';"></div><div class="console-meter-notch" style="left:' + gmNotch + '%;"></div></div>';
       html += '<div style="font-size:11px;color:#94A3B8;">Doel ≥ ' + RM.pct(v.targetGroupMargin, 1) + '</div></div>';
 
-      html += '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Totale winkelmarge</span><strong style="color:' + tCol + '">' + RM.pct(liveSt.totMargin, 1) + '</strong></div>';
+      html += '<div><div style="display:flex;justify-content:space-between;font-size:12.5px;"><span>Winkelmarge</span><strong style="color:' + tCol + '">' + RM.pct(liveSt.totMargin, 1) + '</strong></div>';
       html += '<div class="console-meter-track"><div class="console-meter-fill" style="width:' + tmBar + '%;background:' + tCol + ';"></div><div class="console-meter-notch" style="left:' + tmNotch + '%;"></div></div>';
       html += '<div style="font-size:11px;color:#94A3B8;">Doel ≥ ' + RM.pct(v.targetTotalMargin, 1) + '</div></div>';
 
@@ -1591,50 +1850,55 @@ window.Game3 = (function () {
       html += '<div style="font-size:11px;color:#94A3B8;">Doel ≥ ' + RM.euro(v.targetTotalProfit, 0) + '</div></div>';
       html += '</div></div>';
 
-      // SVG Prijskaartbord + schuifregelaar
+      // Geïllustreerde Kassa + Margediagram + Bestellingen SVG & directe kassa-bediening
       html += '<div class="card card-tight">';
-      html += '<div class="svg-stage">' + buildSvg(v, baseSt, liveSt) + '</div>';
+      html += '<div class="svg-stage">' + buildPosSvg(v, baseSt, liveSt) + '</div>';
 
       const curIdx = v.controlValues.indexOf(controlVal);
-      html += '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">';
-      html += '<label for="g3-slider" style="font-weight:700;font-size:14px;">' + RM.esc(v.controlLabel) + ': <span style="color:#0F766E;">' + (v.controlMode === 'discount' ? (controlVal + '%') : RM.euro(controlVal, 0)) + '</span></label>';
-      html += '<span style="font-size:12px;color:var(--ink-muted);">Proefschuiven telt niet als fout · meerdere routes mogelijk</span></div>';
+      const canUndo = controlHistory.length > 0 || controlVal !== v.initControl;
+      const undoTarget = controlHistory.length > 0 ? controlHistory[controlHistory.length - 1] : v.initControl;
+
+      html += '<div class="kassa-controls">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">';
+      html += '<label for="g3-slider" style="font-weight:700;font-size:13.5px;">' + RM.esc(v.controlLabel) + ': <span style="color:#0F766E;">' + fmtControl(v, controlVal) + '</span></label>';
+      html += '<span style="font-size:12px;color:var(--ink-muted);">Proefrekenen aan kassa telt niet als fout · meerdere routes mogelijk</span></div>';
       html += '<input id="g3-slider" class="range-slider" type="range" min="0" max="' + (v.controlValues.length - 1) + '" step="1" value="' + curIdx + '" aria-label="' + RM.esc(v.controlLabel) + '" />';
-      html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px;">';
+
+      html += '<div class="kassa-chip-row">';
       v.controlValues.forEach(function (cv) {
-        const lbl = v.controlMode === 'discount' ? (cv + '%') : RM.euro(cv, 0);
-        html += '<button type="button" class="btn btn-chip ' + (controlVal === cv ? 'active' : '') + '" data-ctrl="' + cv + '">' + lbl + '</button>';
+        html += '<button type="button" class="btn btn-chip ' + (controlVal === cv ? 'active' : '') + '" data-ctrl="' + cv + '">' + fmtControl(v, cv) + '</button>';
       });
+      html += '<button type="button" class="btn btn-sm btn-undo" style="margin-left:auto;" data-act="rollback" ' + (canUndo ? '' : 'disabled') + '>↶ Terugdraaien' + (canUndo ? (' (' + fmtControl(v, undoTarget) + ')') : '') + '</button>';
       html += '</div>';
-      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;">';
-      html += '<button type="button" class="choice-btn ' + (useBundle ? 'selected' : '') + '" data-toggle="bundle">' + (useBundle ? '✓ Actief: ' : '○ ') + RM.esc(v.bundleOpt.label) + '</button>';
-      html += '<button type="button" class="choice-btn ' + (useShelf ? 'selected' : '') + '" data-toggle="shelf">' + (useShelf ? '✓ Actief: ' : '○ ') + RM.esc(v.focusShelfOpt.label) + '</button>';
+
+      html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">';
+      html += '<button type="button" class="choice-btn ' + (useBundle ? 'selected' : '') + '" data-toggle="bundle">' + (useBundle ? '✓ Op bon: ' : '○ ') + RM.esc(v.bundleOpt.label) + '</button>';
+      html += '<button type="button" class="choice-btn ' + (useShelf ? 'selected' : '') + '" data-toggle="shelf">' + (useShelf ? '✓ Op bon: ' : '○ ') + RM.esc(v.focusShelfOpt.label) + '</button>';
       html += '</div></div></div>';
       html += '</div>';
 
       // ==================== RECHTERKOLOM (35%) ====================
       html += '<aside class="workspace-side">';
       html += '<div class="card card-tight">';
-      html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><span class="pill">B1-K4-W2 · p. 21–22</span><span class="pill">B1-K2-W4 · p. 14</span><span class="pill">5–10 min</span></div>';
-      html += '<h2 class="card-title">Opdracht (excl. btw)</h2>';
-      html += '<p style="margin:0;font-size:13.5px;">' + RM.esc(v.summary) + ' Bereken eerst zelf brutowinst en brutomarge van <strong>' + RM.esc(baseSt.focusRow.name) + '</strong>, trek je conclusie en stuur bij.</p>';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px;"><span class="pill">B1-K4-W2 · p. 21–22</span><span class="pill">B1-K2-W4 · p. 14</span><span class="pill">5–10 min</span></div>';
+      html += '<h2 class="card-title">Opdracht aan de kassa (excl. btw)</h2>';
+      html += '<p style="margin:0;font-size:13px;">' + RM.esc(v.summary) + ' Reken de startsituatie na, vergelijk Bestelling A &amp; B en stuur de kassa bij.</p>';
       html += '</div>';
 
-      // 1. Zelf rekenen (neutrale placeholders + vrijgaveknop + kladrekenblokje)
+      // 1. Zelf rekenen (geen verklappers + kladrekenblok)
       html += '<div class="card card-tight">';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;"><h3 class="card-title" style="margin:0;">1. Reken startsituatie na (excl. btw)</h3><button type="button" class="btn btn-sm" style="min-height:32px;padding:3px 9px;font-size:12px;" data-act="toggle-calc">' + (showCalc ? '✕ Rekenblok' : '🧮 Rekenblok') + '</button></div>';
-      html += '<p style="margin:0 0 8px;font-size:13px;color:var(--ink-muted);">Start <strong>' + RM.esc(baseSt.focusRow.name) + '</strong>: omzet <strong>' + RM.euro(baseSt.focusRow.revenue, 2) + '</strong>, inkoopwaarde <strong>' + RM.euro(baseSt.focusRow.costTotal, 2) + '</strong>.</p>';
-      html += '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;">';
-      html += '<div><label for="g3-prof" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:3px;">Brutowinst (€)</label>';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;"><h3 class="card-title" style="margin:0;">1. Reken bonregel na (excl. btw)</h3><button type="button" class="btn btn-sm" style="min-height:30px;padding:3px 9px;font-size:12px;" data-act="toggle-calc">' + (showCalc ? '✕ Rekenblok' : '🧮 Rekenblok') + '</button></div>';
+      html += '<p style="margin:0 0 7px;font-size:12.5px;color:var(--ink-muted);">Start <strong>' + RM.esc(baseSt.focusRow.name) + '</strong>: omzet <strong>' + RM.euro(baseSt.focusRow.revenue, 2) + '</strong>, inkoopwaarde <strong>' + RM.euro(baseSt.focusRow.costTotal, 2) + '</strong>.</p>';
+      html += '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;">';
+      html += '<div><label for="g3-prof" style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Brutowinst (€)</label>';
       html += '<input id="g3-prof" class="input-control narrow" type="text" inputmode="decimal" value="' + RM.esc(profitInput) + '" placeholder="€ ..." /></div>';
-      html += '<div><label for="g3-marg" style="display:block;font-size:12.5px;font-weight:600;margin-bottom:3px;">Brutomarge (%)</label>';
+      html += '<div><label for="g3-marg" style="display:block;font-size:12px;font-weight:600;margin-bottom:2px;">Brutomarge (%)</label>';
       html += '<input id="g3-marg" class="input-control narrow" type="text" inputmode="decimal" value="' + RM.esc(marginInput) + '" placeholder="... %" /></div>';
       html += '</div>';
       if (!calcUnlocked) {
         html += '<button type="button" class="btn btn-sm btn-dark" style="margin-top:8px;width:100%;" data-act="unlock-calc">✓ Check berekening &amp; toon live groepsmarge</button>';
       } else {
-        html += '<div class="pill pill-ok" style="margin-top:8px;">✓ Berekening klopt — groepsmarge vrijgegeven</div>';
+        html += '<div class="pill pill-ok" style="margin-top:7px;">✓ Berekening klopt — groepsmarge vrijgegeven</div>';
       }
       if (showCalc) {
         html += '<div class="calc-pad" aria-label="Kladrekenmachine">';
@@ -1648,22 +1912,28 @@ window.Game3 = (function () {
       }
       html += '</div>';
 
-      // 2. Conclusie (zonder verklappende uitkomst)
+      // 2. Bestelling A vs. B + dataconclusie
       html += '<div class="card card-tight">';
-      html += '<h3 class="card-title">2. Kies de juiste dataconclusie</h3>';
+      html += '<h3 class="card-title">2. Bestelling A vs. B &amp; conclusie</h3>';
+      html += '<p style="margin:0 0 6px;font-size:12.5px;color:var(--ink-muted);">Welke bestelling uit het diagram links levert de sterkste brutowinst op, ondanks het omzetverschil?</p>';
+      html += '<div class="order-pick-grid">';
+      html += '<button type="button" class="order-pick-btn ' + (orderChoice === 'a' ? 'selected' : '') + '" data-order-pick="a"><strong>Bestelling A</strong><span>Vergelijk balk &amp; winst links</span></button>';
+      html += '<button type="button" class="order-pick-btn ' + (orderChoice === 'b' ? 'selected' : '') + '" data-order-pick="b"><strong>Bestelling B</strong><span>Vergelijk balk &amp; winst links</span></button>';
+      html += '</div>';
       html += '<div class="choice-list">';
       shuffledDiags.forEach(function (d) {
         html += '<button type="button" class="choice-btn ' + (diagChoice === d.id ? 'selected' : '') + '" data-diag="' + d.id + '">' + RM.esc(d.text) + '</button>';
       });
       html += '</div></div>';
 
-      // Controlelijst (geen live verklappers)
+      // 3. Controlelijst (neutraal tot Controleren)
       html += '<div class="card card-tight">';
-      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><h3 class="card-title" style="margin:0;">Controlelijst' + (hasChecked ? ' (' + checksDone + '/4)' : '') + '</h3><span class="pill ' + (errors > 0 ? 'pill-warn' : '') + '">Fouten: ' + errors + '</span></div>';
-      html += '<div class="progress-bar-track"><div class="progress-bar-fill" style="width:' + Math.round((checksDone / 4) * 100) + '%;"></div></div>';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;"><h3 class="card-title" style="margin:0;">Controlelijst' + (hasChecked ? ' (' + checksDone + '/5)' : '') + '</h3><span class="pill ' + (errors > 0 ? 'pill-warn' : '') + '">Fouten: ' + errors + '</span></div>';
+      html += '<div class="progress-bar-track"><div class="progress-bar-fill" style="width:' + Math.round((checksDone / 5) * 100) + '%;"></div></div>';
       html += '<ul class="checklist">';
       [
-        ['Startsituatie nagerekend (excl. btw)', calcOk],
+        ['Bonregel nagerekend (excl. btw)', calcOk],
+        ['Bestelling A vs. B juist gekozen', orderOk],
         ['Dataconclusie gekozen', diagOk],
         ['Groepsmarge op doel (≥ ' + RM.pct(v.targetGroupMargin, 1) + ')', gOk],
         ['Winkelmarge & brutowinst op doel', tOk && pOk]
@@ -1674,15 +1944,15 @@ window.Game3 = (function () {
       });
       html += '</ul>';
 
-      html += '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">';
-      html += '<button type="button" class="btn btn-primary" data-act="check">✓ Controleer analyse &amp; bijsturing</button>';
+      html += '<div style="display:flex;flex-direction:column;gap:7px;margin-top:10px;">';
+      html += '<button type="button" class="btn btn-primary" data-act="check">✓ Controleer kassa-analyse &amp; bijsturing</button>';
       html += '<div style="display:flex;gap:8px;flex-wrap:wrap;">';
       html += '<button type="button" class="btn btn-sm" style="flex:1;" data-act="hint">Hint opvragen</button>';
       html += '<button type="button" class="btn btn-sm" style="flex:1;" data-act="variant">↻ Opnieuw (variant)</button>';
       html += '</div></div>';
 
       if (showHint) {
-        html += '<div class="feedback-box feedback-info" style="margin-top:10px;"><strong>Hint:</strong> Brutowinst = Omzet (' + RM.euro(baseSt.focusRow.revenue, 0) + ') − Inkoopwaarde (' + RM.euro(baseSt.focusRow.costTotal, 0) + '). Brutomarge-% = (Brutowinst ÷ Omzet) × 100%. Schuif daarna de regelaar zodat alle 3 witte strepen op de console gehaald zijn.</div>';
+        html += '<div class="feedback-box feedback-info" style="margin-top:8px;"><strong>Hint:</strong> Brutowinst = Omzet (' + RM.euro(baseSt.focusRow.revenue, 0) + ') − Inkoopwaarde (' + RM.euro(baseSt.focusRow.costTotal, 0) + '). Brutomarge-% = (Brutowinst ÷ Omzet) × 100%. Kijk bij Bestelling A vs. B naar de <em>brutowinst</em> naast de omzet. Schuif de kassaregelaar voorbij alle 3 witte doelstrepen; een te diepe korting kun je direct met <em>↶ Terugdraaien</em> herstellen.</div>';
       }
       html += '</div>';
 
@@ -1692,10 +1962,10 @@ window.Game3 = (function () {
       html += '</div>';
 
       if (showHelp) {
-        html += '<div class="help-panel"><h3>Stappenplan marges (excl. btw)</h3><ol>';
+        html += '<div class="help-panel"><h3>Stappenplan kassa &amp; marges (excl. btw)</h3><ol>';
         html += '<li>Bereken Brutowinst (€) = Omzet − Inkoopwaarde en Brutomarge (%) = (Brutowinst ÷ Omzet) × 100%.</li>';
-        html += '<li>Klik op <em>Check berekening</em> om de groepsmarge live vrij te schakelen.</li>';
-        html += '<li>Kies de juiste dataconclusie en stuur met regelaar en bundel/actie voorbij de witte streefstrepen.</li>';
+        html += '<li>Vergelijk Bestelling A en B in het diagram: hogere omzet door diepe korting kan minder brutowinst opleveren.</li>';
+        html += '<li>Pas de kassakorting/-prijs aan (of draai een te diepe korting terug met <em>↶ Terugdraaien</em>) tot alle 3 witte strepen op de console gehaald zijn.</li>';
         html += '</ol></div>';
       }
       if (showGlossary) html += RM.renderGlossaryHtml();
@@ -1703,7 +1973,7 @@ window.Game3 = (function () {
 
       root.innerHTML = html;
 
-      // Bindings
+      // ==================== BINDINGS ====================
       root.querySelector('[data-act="help"]').addEventListener('click', function () { showHelp = !showHelp; render(); });
       root.querySelector('[data-act="glossary"]').addEventListener('click', function () { showGlossary = !showGlossary; render(); });
       root.querySelector('[data-act="variant"]').addEventListener('click', function () { RM.playTone('click'); resetVariant(variantIdx + 1); });
@@ -1735,7 +2005,8 @@ window.Game3 = (function () {
           if (!isNaN(pVal) && Math.abs(pVal - expectedProfit) <= 1.5 && !isNaN(mVal) && Math.abs(mVal - expectedMargin) <= 0.25) {
             calcUnlocked = true;
             feedback = null;
-            lastMsg = 'Berekening klopt! De groepsmarge is nu vrijgeschakeld op de POS-console. Kies je conclusie en stuur bij.';
+            lastRollbackNote = '';
+            lastMsg = 'Berekening klopt! De bonregel, het margediagram en de POS-console tonen nu live de groepsmarge.';
             RM.playTone('ok');
           } else {
             errors++;
@@ -1746,22 +2017,90 @@ window.Game3 = (function () {
         });
       }
 
+      function pickOrder(key) {
+        orderChoice = key;
+        inspectedOrder = key;
+        hasChecked = false;
+        feedback = null;
+        lastRollbackNote = '';
+        const ord = v.orders[key];
+        lastMsg = ord.title + ' geselecteerd (Omzet ' + RM.euro(ord.rev, 0) + ', Brutowinst ' + RM.euro(ord.profit, 0) + ', Marge ' + RM.pct(ord.margin, 1) + ').';
+        RM.playTone('click');
+        render();
+      }
+      root.querySelectorAll('[data-order-pick]').forEach(function (b) {
+        b.addEventListener('click', function () { pickOrder(b.getAttribute('data-order-pick')); });
+      });
+      root.querySelectorAll('[data-svg-order]').forEach(function (g) {
+        const key = g.getAttribute('data-svg-order');
+        g.addEventListener('click', function () { pickOrder(key); });
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickOrder(key); } });
+      });
+
       root.querySelectorAll('[data-diag]').forEach(function (b) {
         b.addEventListener('click', function () { diagChoice = b.getAttribute('data-diag'); hasChecked = false; RM.playTone('click'); render(); });
       });
 
-      function setControl(val) {
+      function setControl(val, isRollback) {
+        if (val === controlVal) return;
+        const oldVal = controlVal;
+        if (!isRollback) {
+          controlHistory.push(oldVal);
+          if (controlHistory.length > 10) controlHistory.shift();
+          lastRollbackNote = '';
+        } else {
+          lastRollbackNote = v.controlLabel + ' teruggezet van ' + fmtControl(v, oldVal) + ' naar ' + fmtControl(v, val) + ' — bonregels en margediagram hersteld.';
+        }
         controlVal = val;
         hasChecked = false;
         feedback = null;
-        lastMsg = v.controlLabel + ' ingesteld op ' + (v.controlMode === 'discount' ? (val + '%') : RM.euro(val, 0)) + ' — zie console en prijskaart.';
-        RM.playTone('click');
+        if (!isRollback) {
+          lastMsg = v.controlLabel + ' op kassa gezet op ' + fmtControl(v, val) + ' — bonregels en margediagram direct bijgewerkt.';
+        }
+        RM.playTone(isRollback ? 'ok' : 'click');
         render();
       }
-      root.querySelector('#g3-slider').addEventListener('input', function (e) { setControl(v.controlValues[Number(e.target.value)]); });
-      root.querySelectorAll('[data-ctrl]').forEach(function (b) { b.addEventListener('click', function () { setControl(Number(b.getAttribute('data-ctrl'))); }); });
-      root.querySelector('[data-toggle="bundle"]').addEventListener('click', function () { useBundle = !useBundle; hasChecked = false; feedback = null; RM.playTone('click'); render(); });
-      root.querySelector('[data-toggle="shelf"]').addEventListener('click', function () { useShelf = !useShelf; hasChecked = false; feedback = null; RM.playTone('click'); render(); });
+
+      function doRollback() {
+        if (controlHistory.length > 0) {
+          const prev = controlHistory.pop();
+          setControl(prev, true);
+        } else if (controlVal !== v.initControl) {
+          setControl(v.initControl, true);
+        }
+      }
+
+      root.querySelector('#g3-slider').addEventListener('input', function (e) { setControl(v.controlValues[Number(e.target.value)], false); });
+      root.querySelectorAll('[data-ctrl]').forEach(function (b) { b.addEventListener('click', function () { setControl(Number(b.getAttribute('data-ctrl')), false); }); });
+      root.querySelector('[data-act="rollback"]').addEventListener('click', doRollback);
+
+      // Directe klik + toetsenbord op POS-knoppen in SVG
+      root.querySelectorAll('[data-pos-step]').forEach(function (g) {
+        const delta = Number(g.getAttribute('data-pos-step'));
+        function step() {
+          const idx = v.controlValues.indexOf(controlVal);
+          const nextIdx = idx + delta;
+          if (nextIdx >= 0 && nextIdx < v.controlValues.length) setControl(v.controlValues[nextIdx], false);
+        }
+        g.addEventListener('click', step);
+        g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(); } });
+      });
+      const svgUndo = root.querySelector('[data-pos-undo]');
+      if (svgUndo) {
+        svgUndo.addEventListener('click', doRollback);
+        svgUndo.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); doRollback(); } });
+      }
+
+      root.querySelector('[data-toggle="bundle"]').addEventListener('click', function () {
+        useBundle = !useBundle; hasChecked = false; feedback = null; lastRollbackNote = '';
+        lastMsg = useBundle ? 'Kassabundel toegevoegd aan de bon en het margediagram.' : 'Kassabundel van de bon gehaald.';
+        RM.playTone('click'); render();
+      });
+      root.querySelector('[data-toggle="shelf"]').addEventListener('click', function () {
+        useShelf = !useShelf; hasChecked = false; feedback = null; lastRollbackNote = '';
+        lastMsg = useShelf ? 'Actie-presentatie toegevoegd aan de bon en het margediagram.' : 'Actie-presentatie van de bon gehaald.';
+        RM.playTone('click'); render();
+      });
 
       root.querySelector('[data-act="check"]').addEventListener('click', function () {
         hasChecked = true;
@@ -1774,7 +2113,10 @@ window.Game3 = (function () {
           if (isNaN(pVal) || Math.abs(pVal - expectedProfit) > 1.5) errs.push('Brutowinst van ' + baseSt.focusRow.name + ' klopt nog niet (omzet − inkoopwaarde excl. btw).');
           if (isNaN(mVal) || Math.abs(mVal - expectedMargin) > 0.25) errs.push('Brutomarge-% van ' + baseSt.focusRow.name + ' klopt nog niet ((brutowinst ÷ omzet) × 100%).');
         }
-        if (diagChoice !== v.correctDiag) errs.push('De gekozen dataconclusie past niet bij de winkelcijfers.');
+        if (orderChoice !== v.orders.better) {
+          errs.push('Vergelijk Bestelling A en B opnieuw: let op welke bestelling méér brutowinst en hogere brutomarge oplevert, ook al is de omzet lager.');
+        }
+        if (diagChoice !== v.correctDiag) errs.push('De gekozen dataconclusie past niet bij de kassacijfers.');
         if (liveSt.focusRow.margin < v.targetGroupMargin - 0.05) errs.push('Groepsmarge is nu ' + RM.pct(liveSt.focusRow.margin, 1) + ' (doel ≥ ' + RM.pct(v.targetGroupMargin, 1) + ').');
         if (liveSt.totMargin < v.targetTotalMargin - 0.05) errs.push('Winkelmarge is nu ' + RM.pct(liveSt.totMargin, 1) + ' (doel ≥ ' + RM.pct(v.targetTotalMargin, 1) + ').');
         if (liveSt.totProfit < v.targetTotalProfit - 0.5) errs.push('Totale brutowinst is nu ' + RM.euro(liveSt.totProfit, 0) + ' (doel ≥ ' + RM.euro(v.targetTotalProfit, 0) + ').');
@@ -1783,7 +2125,7 @@ window.Game3 = (function () {
           completed = true; RM.playTone('ok');
           feedback = {
             ok: true,
-            html: '<strong>✓ Analyse en marge-bijsturing geslaagd!</strong> Startsituatie juist berekend (' + RM.euro(expectedProfit, 0) + ' / ' + RM.pct(expectedMargin, 1) + ') en hersteld naar <strong>' + RM.euro(liveSt.totProfit, 0) + '</strong> brutowinst en <strong>' + RM.pct(liveSt.totMargin, 1) + '</strong> brutomarge (excl. btw).'
+            html: '<strong>✓ Kassa-analyse &amp; marge-bijsturing geslaagd!</strong> ' + RM.esc(v.orders.lesson) + ' Nieuwe winkeldagstand: <strong>' + RM.euro(liveSt.totProfit, 0) + '</strong> brutowinst en <strong>' + RM.pct(liveSt.totMargin, 1) + '</strong> brutomarge (excl. btw).'
           };
         } else {
           errors++; RM.playTone('warn');
